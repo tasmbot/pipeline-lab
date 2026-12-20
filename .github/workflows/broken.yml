@@ -29,6 +29,8 @@ jobs:
   docker:
     needs: lint-test
     runs-on: ubuntu-latest
+    outputs:
+      app-version: ${{ steps.app-version.outputs.value }}
     steps:
       - uses: actions/checkout@v4
       - name: Build image
@@ -54,3 +56,26 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
+
+  smoke:
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run and check the published image
+        env:
+          EXPECTED_VERSION: ${{ needs.docker.outputs.app-version }}
+        run: |
+          image="ghcr.io/tasmbot/pipeline-lab:sha-${GITHUB_SHA:0:7}"
+          docker pull "$image"
+          docker run -d --name smoke-app -p 8000:8000 "$image"
+          curl -fsS --retry 5 --retry-delay 2 --retry-connrefused http://localhost:8000/health
+          curl -fsS http://localhost:8000/ | jq -e --arg version "$EXPECTED_VERSION" '.version == $version'
