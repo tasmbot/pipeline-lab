@@ -4,6 +4,7 @@
 # НЕ поддерживает (только generic/maven) — поэтому здесь JCR.
 # JCR требует PostgreSQL (встроенная Derby запрещена) — поднимаем рядом.
 services:
+
   postgres:
     image: postgres:16-alpine
     container_name: artifactory-postgres

@@ -1,0 +1,10 @@
+# Деплой приложения: образ приезжает НЕ из GHCR напрямую,
+# а через Artifactory (виртуальный docker-репозиторий).
+services:
+  app:
+    image: localhost:8081/docker/tasmbot/pipeline-lab:latest
+    platform: linux/amd64
+    container_name: demo-app
+    ports:
+      - "8080:8000"
+    restart: unless-stopped
